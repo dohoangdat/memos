@@ -1,31 +1,33 @@
 import { timestampDate } from "@bufbuild/protobuf/wkt";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button, Input, Spinner } from "@usememos/ui";
-import { FilePlus2Icon, LinkIcon, SearchIcon } from "lucide-react";
+import { FilePlus2Icon, HashIcon, LinkIcon, SearchIcon, XIcon } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { MemoEditor } from "@/components/MemoEditor";
-import { useLinkMemo } from "@/components/MemoEditor/edit/hooks";
 import RelativeTime from "@/components/RelativeTime";
 import { memoServiceClient } from "@/connect";
-import { useBackToClose } from "@/hooks/useBackToClose";
+import { useLocalStorage } from "@/hooks";
+import useCurrentUser from "@/hooks/useCurrentUser";
 import { memoKeys } from "@/hooks/useMemoQueries";
+import { useOrderedTags } from "@/hooks/useTagOrder";
+import { useTagCounts } from "@/hooks/useUserQueries";
 import { memoSummary } from "@/lib/list-density";
 import { OFFLINE_MEMO_PREFIX } from "@/lib/offline/outbox";
+import { buildMemoCreatorFilter } from "@/lib/resource-names";
 import { toast } from "@/lib/toast";
+import { cn } from "@/lib/utils";
 import { ROUTES } from "@/router/routes";
 import { State } from "@/types/proto/api/common_pb";
 import type { Memo } from "@/types/proto/api/memo_service_pb";
 import { useTranslate } from "@/utils/i18n";
 import { buildSharedMemoContent, sharedLink } from "@/utils/share-target";
 
-type Step = { kind: "choose" } | { kind: "new" } | { kind: "append"; name: string };
+const editTime = (memo: Memo) => Number(memo.updateTime?.seconds ?? 0);
+/** Most recently edited first. */
+const sortByEdit = (memos: Memo[]) => [...memos].sort((a, b) => editTime(b) - editTime(a));
 
-/** The composer step of the share flow; Android's Back closes the share (fork). */
-const ShareEditorStep = ({ onClose, children }: { onClose: () => void; children: React.ReactNode }) => {
-  useBackToClose(onClose);
-  return <>{children}</>;
-};
+type Step = { kind: "choose" } | { kind: "new" } | { kind: "append"; name: string };
 
 /** How long the shared page may take to describe itself before the memo goes without it. */
 const METADATA_TIMEOUT_MS = 3000;
@@ -67,11 +69,29 @@ const ShareTarget = () => {
   }, [pending, fetchingPage]);
   const choose = (next: Step) => (fetchingPage ? setPending(next) : setStep(next));
 
-  const recent = useLinkMemo({
-    isOpen: step.kind === "choose",
-    currentMemoName: undefined,
-    existingRelations: [],
-    onAddRelation: () => undefined,
+  // Which memo to add to (fork): recently edited first, or by tag when the topic is known.
+  // A tag can also narrow the recent list; the search narrows either.
+  const user = useCurrentUser();
+  const [mode, setMode] = useLocalStorage<"recent" | "tags">("share-pick-mode", "recent");
+  const [pickTag, setPickTag] = useState<string | undefined>();
+  const [searchText, setSearchText] = useState("");
+  const [search, setSearch] = useState("");
+  useEffect(() => {
+    const timer = window.setTimeout(() => setSearch(searchText.trim()), 300);
+    return () => window.clearTimeout(timer);
+  }, [searchText]);
+  const orderedTags = useOrderedTags(useTagCounts(true).data ?? {});
+  const showingTags = mode === "tags" && !pickTag;
+  const picked = useQuery({
+    queryKey: ["share-pick", user?.name, search, pickTag],
+    enabled: step.kind === "choose" && Boolean(user) && !showingTags,
+    queryFn: async () => {
+      const conditions = [buildMemoCreatorFilter(user?.name ?? "")].filter(Boolean);
+      if (search) conditions.push(`content.contains(${JSON.stringify(search)})`);
+      if (pickTag) conditions.push(`tag in [${JSON.stringify(pickTag)}]`);
+      const { memos } = await memoServiceClient.listMemos({ pageSize: 100, filter: conditions.join(" && ") });
+      return sortByEdit(memos);
+    },
   });
 
   // Until the server answers, the memos the app already holds (the feed's saved copy) are listed,
@@ -83,10 +103,18 @@ const ShareTarget = () => {
       for (const memo of data?.pages?.flatMap((page) => page.memos ?? []) ?? data?.memos ?? [])
         if (memo.state === State.NORMAL) byName.set(memo.name, memo);
     }
-    const time = (memo: Memo) => Number(memo.updateTime?.seconds ?? 0);
-    return [...byName.values()].sort((a, b) => time(b) - time(a)).slice(0, 20);
+    return sortByEdit([...byName.values()]);
   }, [queryClient]);
-  const listed = recent.isFetching && recent.filteredMemos.length === 0 && !recent.searchText ? cachedMemos : recent.filteredMemos;
+  const listed =
+    picked.data ??
+    cachedMemos
+      .filter(
+        (memo) =>
+          (!pickTag || memo.tags.some((tag) => tag === pickTag || tag.startsWith(`${pickTag}/`))) &&
+          (!search || memo.content.toLowerCase().includes(search.toLowerCase())),
+      )
+      .slice(0, 30);
+  const tagRows = orderedTags.filter(([tag]) => !searchText.trim() || tag.toLowerCase().includes(searchText.trim().toLowerCase()));
 
   useEffect(() => {
     if (!buildSharedMemoContent(shared)) navigate(ROUTES.HOME, { replace: true });
@@ -104,7 +132,9 @@ const ShareTarget = () => {
 
   if (step.kind !== "choose") {
     return (
-      <ShareEditorStep onClose={leave}>
+      // Fork: no Back handler of its own. The share is the app's only history entry, so Back
+      // leaves the app and returns to the one that shared; saving replaces it with the memo.
+      <>
         <MemoEditor
           {...(step.kind === "append" ? { mode: "edit" as const, name: step.name } : { draft: { scope: "share" } })}
           autoFocus
@@ -114,7 +144,7 @@ const ShareTarget = () => {
           onCancel={leave}
           onFocusModeExit={leave}
         />
-      </ShareEditorStep>
+      </>
     );
   }
 
@@ -133,44 +163,118 @@ const ShareTarget = () => {
       </div>
 
       <h1 className="mu-label text-mu-text">{t("share-target.append")}</h1>
+      <div className="flex items-center gap-2">
+        <div role="tablist" aria-label={t("share-target.append")} className="flex shrink-0 rounded-mu-md border border-mu-line p-0.5">
+          {(["recent", "tags"] as const).map((value) => (
+            <button
+              key={value}
+              type="button"
+              role="tab"
+              aria-selected={mode === value}
+              onClick={() => {
+                setMode(value);
+                setPickTag(undefined);
+              }}
+              className={cn(
+                "rounded-mu-sm px-2.5 py-1 mu-caption mu-focus",
+                mode === value ? "bg-mu-well text-mu-text" : "text-mu-text-secondary hover:text-mu-text",
+              )}
+            >
+              {t(value === "recent" ? "share-target.mode-recent" : "share-target.mode-tags")}
+            </button>
+          ))}
+        </div>
+        {mode === "recent" && (
+          <select
+            aria-label={t("share-target.filter-tag")}
+            value={pickTag ?? ""}
+            onChange={(event) => setPickTag(event.target.value || undefined)}
+            className="h-8 min-w-0 flex-1 rounded-mu-md border border-mu-line bg-mu-surface px-2 mu-caption text-mu-text mu-focus"
+          >
+            <option value="">{t("share-target.all-tags")}</option>
+            {orderedTags.map(([tag, count]) => (
+              <option key={tag} value={tag}>
+                #{tag} ({count})
+              </option>
+            ))}
+          </select>
+        )}
+        {mode === "tags" && pickTag && (
+          <button
+            type="button"
+            onClick={() => setPickTag(undefined)}
+            aria-label={`${t("share-target.clear-tag")} #${pickTag}`}
+            className="flex min-w-0 items-center gap-1 rounded-mu-md bg-mu-well px-2 py-1 mu-caption text-mu-text mu-focus"
+          >
+            <HashIcon className="mu-icon-xs shrink-0" />
+            <span className="truncate">{pickTag}</span>
+            <XIcon className="mu-icon-xs shrink-0" />
+          </button>
+        )}
+      </div>
       <Input
-        value={recent.searchText}
-        onChange={(event) => recent.setSearchText(event.target.value)}
+        value={searchText}
+        onChange={(event) => setSearchText(event.target.value)}
         prefix={<SearchIcon />}
-        placeholder={t("share-target.search")}
-        aria-label={t("share-target.search")}
+        placeholder={showingTags ? t("share-target.search-tag") : t("share-target.search")}
+        aria-label={showingTags ? t("share-target.search-tag") : t("share-target.search")}
       />
-      <ul className="flex max-h-[55svh] flex-col overflow-y-auto rounded-mu-lg border border-mu-line bg-mu-surface">
-        {listed.map((memo) => {
-          const { title, description } = memoSummary(memo.content);
-          return (
-            <li key={memo.name} className="border-b border-mu-line/60 last:border-b-0">
+      {showingTags ? (
+        <ul
+          aria-label={t("share-target.mode-tags")}
+          className="flex max-h-[55svh] flex-col overflow-y-auto rounded-mu-lg border border-mu-line bg-mu-surface"
+        >
+          {tagRows.map(([tag, count]) => (
+            <li key={tag} className="border-b border-mu-line/60 last:border-b-0">
               <button
                 type="button"
-                disabled={Boolean(pending)}
-                onClick={() => choose({ kind: "append", name: memo.name })}
-                className="flex w-full min-w-0 flex-col gap-0.5 border border-transparent px-3 py-2 text-start hover:bg-mu-hover mu-focus disabled:opacity-60"
+                onClick={() => {
+                  setPickTag(tag);
+                  setSearchText("");
+                }}
+                className="flex w-full min-w-0 items-center gap-2 px-3 py-2.5 text-start hover:bg-mu-hover mu-focus"
               >
-                <span className="flex w-full min-w-0 items-center gap-2">
-                  <span className="min-w-0 flex-1 truncate mu-body text-mu-text">{title || t("memo.untitled")}</span>
-                  <span className="shrink-0 mu-caption text-mu-text-secondary">
-                    <RelativeTime date={memo.updateTime ? timestampDate(memo.updateTime) : undefined} />
-                  </span>
-                </span>
-                {description && <span className="w-full truncate mu-caption text-mu-text-secondary">{description}</span>}
+                <HashIcon className="mu-icon-sm shrink-0 text-mu-text-secondary" />
+                <span className="min-w-0 flex-1 truncate mu-body text-mu-text">{tag}</span>
+                <span className="shrink-0 mu-caption text-mu-text-secondary">{count}</span>
               </button>
             </li>
-          );
-        })}
-        {recent.isFetching && listed.length === 0 && (
-          <li className="flex justify-center py-4">
-            <Spinner />
-          </li>
-        )}
-        {!recent.isFetching && listed.length === 0 && (
-          <li className="px-3 py-4 mu-caption text-mu-text-secondary">{t("share-target.no-match")}</li>
-        )}
-      </ul>
+          ))}
+          {tagRows.length === 0 && <li className="px-3 py-4 mu-caption text-mu-text-secondary">{t("share-target.no-match")}</li>}
+        </ul>
+      ) : (
+        <ul className="flex max-h-[55svh] flex-col overflow-y-auto rounded-mu-lg border border-mu-line bg-mu-surface">
+          {listed.map((memo) => {
+            const { title, description } = memoSummary(memo.content);
+            return (
+              <li key={memo.name} className="border-b border-mu-line/60 last:border-b-0">
+                <button
+                  type="button"
+                  disabled={Boolean(pending)}
+                  onClick={() => choose({ kind: "append", name: memo.name })}
+                  className="flex w-full min-w-0 flex-col gap-0.5 border border-transparent px-3 py-2 text-start hover:bg-mu-hover mu-focus disabled:opacity-60"
+                >
+                  <span className="flex w-full min-w-0 items-center gap-2">
+                    <span className="min-w-0 flex-1 truncate mu-body text-mu-text">{title || t("memo.untitled")}</span>
+                    <span className="shrink-0 mu-caption text-mu-text-secondary">
+                      <RelativeTime date={memo.updateTime ? timestampDate(memo.updateTime) : undefined} />
+                    </span>
+                  </span>
+                  {description && <span className="w-full truncate mu-caption text-mu-text-secondary">{description}</span>}
+                </button>
+              </li>
+            );
+          })}
+          {picked.isFetching && listed.length === 0 && (
+            <li className="flex justify-center py-4">
+              <Spinner />
+            </li>
+          )}
+          {!picked.isFetching && listed.length === 0 && (
+            <li className="px-3 py-4 mu-caption text-mu-text-secondary">{t("share-target.no-match")}</li>
+          )}
+        </ul>
+      )}
 
       <div className="flex items-center justify-between gap-2">
         <Button variant="ghost" onClick={leave}>

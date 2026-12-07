@@ -1,6 +1,3 @@
-/** The tag every memo created from the system share sheet carries. */
-export const SHARED_MEMO_TAG = "chia-se";
-
 export interface SharedData {
   title?: string | null;
   text?: string | null;
@@ -24,7 +21,8 @@ const escapeHashtags = (value: string) => value.replace(/(^|\s)#(?=\S)/g, "$1\\#
 
 /**
  * The memo for what another app shared (Web Share Target): the title in bold, the text, and the
- * link on its own line so the memo view shows it as a preview card, then SHARED_MEMO_TAG.
+ * link on its own line so the memo view shows it as a preview card. No tag is added: tags are
+ * the user's to add (fork).
  * Apps differ in what goes where: many put the link inside `text` and leave `url` empty, or
  * repeat the link or the title, so the link is pulled out and repeats are dropped.
  * Returns "" when nothing was shared.
@@ -58,6 +56,5 @@ export function buildSharedMemoContent({ title, text, url }: SharedData, metadat
     quote && `> ${escapeHashtags(quote)}`,
     link,
   ].filter(Boolean);
-  if (!parts.length) return "";
-  return [...parts, `#${SHARED_MEMO_TAG}`].join("\n\n");
+  return parts.join("\n\n");
 }

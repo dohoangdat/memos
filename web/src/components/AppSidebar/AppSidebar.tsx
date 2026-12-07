@@ -112,7 +112,6 @@ const CollectionSidebarContent = ({
         tagCount={tags}
         scope={tagStateScope}
         // Renaming changes your own memos, so it is offered on your own tags.
-        canRename={Boolean(currentUser) && (!creatorUsername || creatorUsername === currentUser?.username)}
         onSelect={() => setMobileOpen(false)}
       />
     </div>

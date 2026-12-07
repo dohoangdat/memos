@@ -115,3 +115,10 @@ describe("pasted HTML (fork)", () => {
     expect(html).toBe('<h2>Tiêu đề</h2><p>đỏ vàng <b>đậm</b> <a href="https://x.vn">link</a></p><ul><li>một</li></ul>');
   });
 });
+
+describe("escaped hashtags (fork)", () => {
+  it("keeps shared text's hashtags escaped, so they never become tags", () => {
+    expect(roundTrip("Bài tập ✅ \\#physiotherapy \\#fypage\n\n#chon-loc")).toBe("Bài tập ✅ \\#physiotherapy \\#fypage\n\n#chon-loc");
+    expect(markdownToHtml("a \\#fyp")).not.toContain("\\");
+  });
+});

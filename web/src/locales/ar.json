@@ -1516,7 +1516,13 @@
     "append": "Add to an existing memo",
     "fetching": "Fetching the page's title and summary…",
     "search": "Find a memo to add to",
-    "no-match": "No matching memo"
+    "no-match": "No matching memo",
+    "mode-recent": "Recently edited",
+    "mode-tags": "By tag",
+    "filter-tag": "Filter by tag",
+    "all-tags": "All tags",
+    "clear-tag": "Clear tag",
+    "search-tag": "Find a tag"
   },
   "memo-info": {
     "title": "Memo info",

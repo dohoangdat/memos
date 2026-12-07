@@ -1,9 +1,10 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@usememos/ui";
-import { ArrowDownAZIcon, ArrowDownWideNarrowIcon, GripVerticalIcon, HashIcon, PencilIcon, Trash2Icon } from "lucide-react";
+import { ArrowDownAZIcon, ArrowDownWideNarrowIcon, GripVerticalIcon, HashIcon, ListTreeIcon, PencilIcon, Trash2Icon } from "lucide-react";
 import { type KeyboardEvent, type PointerEvent, useMemo, useRef, useState } from "react";
 import { TagRenameDialog } from "@/components/TagRename/TagRenameDialog";
 import { buildTagTree } from "@/components/TagTree";
+import { useLocalStorage } from "@/hooks";
 import { memoKeys } from "@/hooks/useMemoQueries";
 import { orderTags, useSaveTagOrder, useTagOrder } from "@/hooks/useTagOrder";
 import { userKeys, useTagCounts } from "@/hooks/useUserQueries";
@@ -189,6 +190,9 @@ const TagManagerSection = () => {
     </div>
   );
 
+  // How the sidebar lists tags (fork: the sidebar itself only links here).
+  const [treeMode, setTreeMode] = useLocalStorage<boolean>("tag-view-as-tree", false);
+
   return (
     <SettingSection title={t("tag-manager.title")} description={t("tag-manager.description")}>
       <div className="flex flex-wrap gap-2">
@@ -202,6 +206,15 @@ const TagManagerSection = () => {
           onClick={() => sortBy((a, b) => total(b) - total(a) || a.key.localeCompare(b.key))}
         >
           {t("tag-manager.sort-count")}
+        </Button>
+        <Button
+          variant={treeMode ? "primary" : "neutral"}
+          size="sm"
+          icon={<ListTreeIcon />}
+          aria-pressed={treeMode}
+          onClick={() => setTreeMode(!treeMode)}
+        >
+          {t("common.tree-mode")}
         </Button>
       </div>
       {tree.length === 0 ? (

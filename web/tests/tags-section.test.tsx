@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { SIDEBAR_ROW_BOX_CLASSES, SIDEBAR_ROW_COUNT_RAIL_CLASSES, SIDEBAR_ROW_SLOT_CLASSES } from "@/components/AppSidebar/SidebarRow";
@@ -32,46 +32,14 @@ describe("TagsSection", () => {
     const heading = screen.getByRole("heading", { name: "common.tags", level: 2 });
     expect(heading.parentElement).toHaveTextContent(/^common.tags$/);
 
-    const trigger = screen.getByRole("button", { name: "common.tags: common.more" });
-    expect(trigger).toHaveClass("mu-button", "mu-button-ghost", "mu-button-icon", "mu-s-xs");
-    expect(trigger.querySelector("svg")).not.toBeNull();
-    expect(screen.queryByRole("button", { name: "common.tags: memo.layout-list" })).not.toBeInTheDocument();
+    // Fork: the section's one action opens the tag manager page.
+    const manage = screen.getByRole("link", { name: "setting.tag-manager.label" });
+    expect(manage).toHaveAttribute("href", "/setting#tag-manager");
+    expect(manage.querySelector("svg")).not.toBeNull();
     expect(screen.queryByRole("menuitemcheckbox")).not.toBeInTheDocument();
   });
 
-  it("switches layouts from the menu, closes it, and persists the preference", async () => {
-    const onSelect = vi.fn();
-    render(
-      <MemoryRouter>
-        <MemoFilterProvider>
-          <TagsSection tagCount={{ a: 2, "a/b": 1 }} scope="home" onSelect={onSelect} />
-        </MemoFilterProvider>
-      </MemoryRouter>,
-    );
-
-    const trigger = screen.getByRole("button", { name: "common.tags: common.more" });
-    fireEvent.click(trigger);
-    const treeMode = await screen.findByRole("menuitemcheckbox", { name: "common.tree-mode" });
-    expect(treeMode).toHaveAttribute("aria-checked", "false");
-    fireEvent.click(treeMode);
-
-    expect(screen.getByRole("tree")).toBeInTheDocument();
-    expect(localStorage.getItem("tag-view-as-tree")).toBe("true");
-    await waitFor(() => expect(screen.queryByRole("menuitemcheckbox")).not.toBeInTheDocument());
-    await waitFor(() => expect(trigger).toHaveFocus());
-
-    fireEvent.click(trigger);
-    const checkedTreeMode = await screen.findByRole("menuitemcheckbox", { name: "common.tree-mode" });
-    expect(checkedTreeMode).toHaveAttribute("aria-checked", "true");
-    fireEvent.click(checkedTreeMode);
-
-    expect(screen.queryByRole("tree")).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "#a/b, setting.tags.used-count" })).toBeInTheDocument();
-    expect(localStorage.getItem("tag-view-as-tree")).toBe("false");
-    expect(onSelect).not.toHaveBeenCalled();
-  });
-
-  it("reflects an existing tree preference when opening the menu", async () => {
+  it("shows the tree view when chosen on the tag manager page", () => {
     localStorage.setItem("tag-view-as-tree", "true");
     render(
       <MemoryRouter>
@@ -80,10 +48,7 @@ describe("TagsSection", () => {
         </MemoFilterProvider>
       </MemoryRouter>,
     );
-
     expect(screen.getByRole("tree")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "common.tags: common.more" }));
-    expect(await screen.findByRole("menuitemcheckbox", { name: "common.tree-mode" })).toHaveAttribute("aria-checked", "true");
   });
 
   it("offers a rename on your own tags only", () => {

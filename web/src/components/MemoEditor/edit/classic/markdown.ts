@@ -45,9 +45,18 @@ const toTaskLists = (root: HTMLElement) => {
   }
 };
 
+/**
+ * An escaped hashtag (`\#fyp`, e.g. from text shared by another app) is shown as "#" plus an
+ * invisible word joiner, so it reads the same but is not a tag, and is written back as `\#`.
+ * Without this the editor would show a plain "#fyp" and save it as a real tag (fork).
+ */
+const HASH_GUARD = "#\u2060";
+const ESCAPED_HASHTAG = /(^|\s)\\#(?=[^\s#])/gm;
+
 export function markdownToHtml(markdown: string): string {
   if (!markdown.trim()) return "";
-  const html = marked.parse(separateSetextDividers(markdown), { async: false }) as string;
+  const guarded = markdown.replace(ESCAPED_HASHTAG, `$1${HASH_GUARD}`);
+  const html = marked.parse(separateSetextDividers(guarded), { async: false }) as string;
   // Event handlers, scripts and `javascript:` links never reach the editor.
   const root = inertRoot(DOMPurify.sanitize(html, { FORBID_TAGS: ["style"] }));
   toTaskLists(root);
@@ -108,7 +117,8 @@ const escapeMarkdown = (text: string): string =>
     .replace(/([*_`~])/g, "\\$1")
     .replace(/^(\s*)(#{1,6})(\s)/gm, "$1\\$2$3")
     .replace(/^(\s*)([-+>])(\s)/gm, "$1\\$2$3")
-    .replace(/^(\s*\d+)\.(\s)/gm, "$1\\.$2");
+    .replace(/^(\s*\d+)\.(\s)/gm, "$1\\.$2")
+    .replaceAll(HASH_GUARD, "\\#");
 
 const turndown = new TurndownService({
   headingStyle: "atx",

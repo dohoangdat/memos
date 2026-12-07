@@ -18,7 +18,8 @@ const standalone = () => {
 // is the first page of the tab.
 if (typeof window !== "undefined" && !window.history.state?.[BASE_KEY] && (window.history.length <= 1 || standalone())) {
   const { pathname, search, hash } = window.location;
-  if (pathname !== "/" && !pathname.startsWith("/auth")) {
+  // A share from another app is the exception: Back there returns to that app (fork).
+  if (pathname !== "/" && !pathname.startsWith("/auth") && pathname !== "/share") {
     window.history.replaceState({ [BASE_KEY]: true }, "", "/");
     window.history.pushState(null, "", `${pathname}${search}${hash}`);
   }

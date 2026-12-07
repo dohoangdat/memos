@@ -1,5 +1,5 @@
 import { Button, Tooltip } from "@usememos/ui";
-import { CheckIcon, CircleAlertIcon, SparklesIcon } from "lucide-react";
+import { CheckIcon, CircleAlertIcon, Maximize2Icon, Minimize2Icon, SparklesIcon } from "lucide-react";
 import { type FC, useId } from "react";
 import { type Location, Visibility } from "@/types/proto/api/memo_service_pb";
 import { useTranslate } from "@/utils/i18n";
@@ -40,6 +40,7 @@ export const EditorToolbar: FC<EditorToolbarProps> = ({
   const isUploading = useEditorSelector((s) => s.ui.isLoading.uploading);
   const location = useEditorSelector((s) => s.metadata.location);
   const visibility = useEditorSelector((s) => s.metadata.visibility);
+  const isFocusMode = useEditorSelector((s) => s.ui.isFocusMode);
   // The save transaction is in flight or its confirmation is holding the
   // editor open; either way the toolbar is frozen.
   const committing = isSaving || justSaved;
@@ -150,6 +151,23 @@ export const EditorToolbar: FC<EditorToolbarProps> = ({
               }
             />
             <Tooltip.Popup side="top">{t("llm.suggest-tags")}</Tooltip.Popup>
+          </Tooltip.Root>
+        )}
+        {/* Fork: one tap to write full screen (and back), next to the ＋ menu. */}
+        {viewToggles && (
+          <Tooltip.Root>
+            <Tooltip.Trigger
+              render={
+                <Button
+                  variant="ghost"
+                  icon={isFocusMode ? <Minimize2Icon /> : <Maximize2Icon />}
+                  aria-label={t("editor.focus-mode")}
+                  aria-pressed={isFocusMode}
+                  onClick={viewToggles.onToggleFocusMode}
+                />
+              }
+            />
+            <Tooltip.Popup side="top">{t("editor.focus-mode")}</Tooltip.Popup>
           </Tooltip.Root>
         )}
         {/* Fork: visibility lives in the ＋ menu; this button stays only for a memo in a Space. */}

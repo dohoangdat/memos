@@ -34,16 +34,23 @@ export interface InitialEditorStateOptions {
   defaultLocation?: Location;
   /** Whether the draft may carry a Space of its own; a comment's Space is its parent's. */
   canChooseSpace?: boolean;
-  /** Text to start with (shared from another app): a new memo's content, or appended to an edited memo's. */
+  /** Text to start with (shared from another app): a new memo's content, or put at the top of an edited memo's. */
   seedContent?: string;
   /** An edited memo's text to start from instead of its stored content (a decrypted locked memo). */
   replaceContent?: string;
 }
 
-/** `addition` as a new block after `content`. */
-const appendBlock = (content: string, addition: string) => {
-  const head = content.replace(/\s+$/, "");
-  return head ? `${head}\n\n${addition}` : addition;
+/**
+ * `addition` as a new block at the top of `content` (fork: the newest shared item first), below
+ * the memo's title heading when it starts with one, so the memo keeps its title.
+ */
+export const prependBlock = (content: string, addition: string) => {
+  const body = content.replace(/^\s+|\s+$/g, "");
+  if (!body) return addition;
+  const title = body.match(/^#{1,6} [^\n]*/)?.[0];
+  if (!title) return `${addition}\n\n${body}`;
+  const rest = body.slice(title.length).replace(/^\s+/, "");
+  return rest ? `${title}\n\n${addition}\n\n${rest}` : `${title}\n\n${addition}`;
 };
 
 /**
@@ -68,7 +75,7 @@ export function initialEditorState({
     cacheService.clear(draftKey);
     const fromMemo = memoService.fromMemo(memo);
     const state = { ...base, ...fromMemo, content: replaceContent ?? fromMemo.content };
-    return seedContent ? { ...state, content: appendBlock(state.content, seedContent) } : state;
+    return seedContent ? { ...state, content: prependBlock(state.content, seedContent) } : state;
   }
   const draft = cacheService.loadDraft(draftKey);
   const visibility = draft.visibility ?? defaultVisibility ?? base.metadata.visibility;

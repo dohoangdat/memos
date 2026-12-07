@@ -1512,7 +1512,13 @@
     "append": "Thêm vào memo có sẵn",
     "fetching": "Đang lấy tiêu đề và nội dung trang…",
     "search": "Tìm memo để thêm vào",
-    "no-match": "Không có memo phù hợp"
+    "no-match": "Không có memo phù hợp",
+    "mode-recent": "Sửa gần đây",
+    "mode-tags": "Theo tag",
+    "filter-tag": "Lọc theo tag",
+    "all-tags": "Tất cả tag",
+    "clear-tag": "Bỏ lọc tag",
+    "search-tag": "Tìm tag"
   },
   "memo-info": {
     "title": "Thông tin bài",

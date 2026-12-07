@@ -1,11 +1,13 @@
-import { Button, Menu, Tooltip } from "@usememos/ui";
-import { HashIcon, ListTreeIcon, MoreHorizontalIcon, PencilIcon } from "lucide-react";
+import { buttonClasses, Tooltip } from "@usememos/ui";
+import { HashIcon, PencilIcon, Settings2Icon } from "lucide-react";
 import { forwardRef, useState } from "react";
+import { Link } from "react-router-dom";
 import { TagRenameDialog } from "@/components/TagRename/TagRenameDialog";
 import { useMemoFilterContext } from "@/contexts/MemoFilterContext";
 import { useLocalStorage, useOverflowTitle } from "@/hooks";
 import { useOrderedTags } from "@/hooks/useTagOrder";
 import { cn } from "@/lib/utils";
+import { ROUTES } from "@/router/routes";
 import { useTranslate } from "@/utils/i18n";
 import TagTree, { tagRowAriaLabel } from "../TagTree";
 import {
@@ -98,7 +100,7 @@ const TagsSection = ({ tagCount, onSelect, scope, canRename = false }: Props) =>
   const [renaming, setRenaming] = useState<string | null>(null);
   const handleRename = canRename ? (tag: string) => setRenaming(tag) : undefined;
   const { getFiltersByFactor, addFilter, removeFilter } = useMemoFilterContext();
-  const [treeMode, setTreeMode] = useLocalStorage<boolean>("tag-view-as-tree", false);
+  const [treeMode] = useLocalStorage<boolean>("tag-view-as-tree", false);
   const activeTags = new Set(getFiltersByFactor("tagSearch").map((filter) => filter.value));
   const activeTag = activeTags.values().next().value as string | undefined;
   // In the user's order (tag management), most used first otherwise.
@@ -124,27 +126,22 @@ const TagsSection = ({ tagCount, onSelect, scope, canRename = false }: Props) =>
       collapseId="tags"
       label={t("common.tags")}
       action={
-        <Menu.Root modal={false} size="md">
-          <Tooltip.Root>
-            <Tooltip.Trigger
-              render={
-                <Menu.Trigger
-                  aria-label={`${t("common.tags")}: ${t("common.more")}`}
-                  render={<Button variant="ghost" size="xs" icon={<MoreHorizontalIcon />} />}
-                />
-              }
-            />
-            <Tooltip.Popup side="top">{t("common.more")}</Tooltip.Popup>
-          </Tooltip.Root>
-          <Menu.Popup align="end">
-            <Menu.Group>
-              <Menu.GroupLabel>{t("common.tags")}</Menu.GroupLabel>
-              <Menu.CheckboxItem checked={treeMode} onCheckedChange={setTreeMode} closeOnClick icon={<ListTreeIcon />}>
-                {t("common.tree-mode")}
-              </Menu.CheckboxItem>
-            </Menu.Group>
-          </Menu.Popup>
-        </Menu.Root>
+        // Fork: renaming, ordering and the tree view live on the tag manager page.
+        <Tooltip.Root>
+          <Tooltip.Trigger
+            render={
+              <Link
+                to={`${ROUTES.SETTING}#tag-manager`}
+                aria-label={t("setting.tag-manager.label")}
+                onClick={onSelect}
+                className={buttonClasses({ variant: "ghost", size: "xs" })}
+              />
+            }
+          >
+            <Settings2Icon />
+          </Tooltip.Trigger>
+          <Tooltip.Popup side="top">{t("setting.tag-manager.label")}</Tooltip.Popup>
+        </Tooltip.Root>
       }
     >
       {treeMode ? (
