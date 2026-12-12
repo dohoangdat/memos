@@ -41,15 +41,22 @@ export interface InitialEditorStateOptions {
 }
 
 /**
- * `addition` as a new block at the top of `content` (fork: the newest shared item first), below
- * the memo's title heading when it starts with one, so the memo keeps its title.
+ * `addition` as a new block at the top of `content` (fork: the newest shared item first), right
+ * below the memo's title, so the memo keeps it. The title is the first H1 when the memo opens
+ * with one (within its first few lines), otherwise its first line.
  */
 export const prependBlock = (content: string, addition: string) => {
   const body = content.replace(/^\s+|\s+$/g, "");
   if (!body) return addition;
-  const title = body.match(/^#{1,6} [^\n]*/)?.[0];
-  if (!title) return `${addition}\n\n${body}`;
-  const rest = body.slice(title.length).replace(/^\s+/, "");
+  const lines = body.split("\n");
+  const firstLines = lines
+    .map((line, index) => ({ line, index }))
+    .filter(({ line }) => line.trim())
+    .slice(0, 3);
+  const heading = firstLines.find(({ line }) => /^# \S/.test(line));
+  const titleEnd = (heading ?? firstLines[0]).index + 1;
+  const title = lines.slice(0, titleEnd).join("\n").replace(/\s+$/, "");
+  const rest = lines.slice(titleEnd).join("\n").replace(/^\s+/, "");
   return rest ? `${title}\n\n${addition}\n\n${rest}` : `${title}\n\n${addition}`;
 };
 
