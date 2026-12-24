@@ -677,9 +677,9 @@ func TestUserNotificationRejectsOverflowingAndNonPositiveIDs(t *testing.T) {
 	})
 	require.NoError(t, err)
 
-	_, err = ts.Service.CreateMemo(commenterCtx, &apipb.CreateMemoRequest{
-		Memo: &apipb.Memo{
-			Parent:     new(memo.Name),
+	_, err = ts.Service.CreateMemoComment(commenterCtx, &apipb.CreateMemoCommentRequest{
+		Parent: memo.Name,
+		Comment: &apipb.Memo{
 			Content:    "Comment triggering notification",
 			Visibility: apipb.Visibility_PUBLIC,
 		},
