@@ -1283,6 +1283,9 @@
     },
     "reminders": {
       "label": "Reminders"
+    },
+    "upstream": {
+      "label": "Upstream updates"
     }
   },
   "tooltip": {
@@ -1718,5 +1721,25 @@
     "needs-install": "On iPhone/iPad: tap Share → Add to Home Screen, then open Memos from the home screen to turn notifications on.",
     "upcoming": "Upcoming",
     "none": "No reminders yet."
+  },
+  "upstream": {
+    "description": "Compares this server's code with the official memos project, so you know when to bring in its updates, especially security fixes.",
+    "base": "This server is based on",
+    "latest": "Latest official release",
+    "check-now": "Check now",
+    "compare": "See all changes",
+    "error": "Could not check GitHub: {{error}}",
+    "checked": "Checked {{time}}",
+    "checking": "Checking…",
+    "advisories": "Security advisories",
+    "advisories-description": "Published for memos since this server's base release.",
+    "no-advisories": "None since the base release.",
+    "patched": "fixed in",
+    "releases": "Newer releases",
+    "releases-description": "Lines of their release notes that look security related are listed.",
+    "up-to-date": "No newer release.",
+    "security-fixes": "{{n}} security-related",
+    "bar-advisories": "memos published {{n}} security advisories this server may not have. Review the update.",
+    "bar-release": "memos {{version}} is out ({{n}} security-related changes). Review the update."
   }
 }

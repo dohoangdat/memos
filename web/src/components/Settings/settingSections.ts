@@ -15,6 +15,7 @@ import {
   type LucideIcon,
   MailIcon,
   Settings2Icon,
+  ShieldCheckIcon,
   SparklesIcon,
   SquarePenIcon,
   TagsIcon,
@@ -42,6 +43,7 @@ import SSOSection from "@/components/Settings/SSOSection";
 import StorageSection from "@/components/Settings/StorageSection";
 import TagManagerSection from "@/components/Settings/TagManagerSection";
 import TagsSection from "@/components/Settings/TagsSection";
+import UpstreamSection from "@/components/Settings/UpstreamSection";
 import UsageLimitsSection from "@/components/Settings/UsageLimitsSection";
 import WebhookSection from "@/components/Settings/WebhookSection";
 import { InstanceSetting_Key } from "@/types/proto/api/instance_service_pb";
@@ -67,7 +69,8 @@ export type SettingSectionKey =
   | "llm"
   | "ai"
   | "resource-stats"
-  | "configuration";
+  | "configuration"
+  | "upstream";
 
 type SettingSectionScope = "basic" | "admin";
 
@@ -230,6 +233,13 @@ export const SETTINGS_SECTIONS: SettingSectionDefinition[] = [
     labelKey: "setting.configuration.label",
     icon: FileCogIcon,
     component: ConfigurationSection,
+  },
+  {
+    key: "upstream",
+    scope: "admin",
+    labelKey: "setting.upstream.label",
+    icon: ShieldCheckIcon,
+    component: UpstreamSection,
   },
 ];
 

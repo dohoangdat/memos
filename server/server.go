@@ -29,6 +29,7 @@ import (
 	"github.com/usememos/memos/server/revision"
 	"github.com/usememos/memos/server/starred"
 	"github.com/usememos/memos/server/tagrename"
+	"github.com/usememos/memos/server/upstream"
 	"github.com/usememos/memos/store"
 )
 
@@ -117,6 +118,8 @@ func NewServer(ctx context.Context, profile *profile.Profile, store *store.Store
 	tagrename.New(store, s.Secret, apiService).RegisterRoutes(mux)
 	// Fork-only: LLM features on the instance's AI providers (server/llm).
 	llm.New(ctx, profile, store, s.Secret).RegisterRoutes(mux)
+	// Fork-only: how far the fork is behind usememos/memos, for the admin (server/upstream).
+	upstream.New(store, s.Secret, profile.Version).RegisterRoutes(mux)
 	// Fork-only: memo reminders with push notifications (server/reminder).
 	s.reminders = reminder.New(ctx, profile, store, s.Secret)
 	s.reminders.RegisterRoutes(mux)

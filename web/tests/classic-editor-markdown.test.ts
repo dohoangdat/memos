@@ -122,3 +122,10 @@ describe("escaped hashtags (fork)", () => {
     expect(markdownToHtml("a \\#fyp")).not.toContain("\\");
   });
 });
+
+describe("checklist split by a divider (fork)", () => {
+  it("survives the classic editor", () => {
+    const text = "# Todo\n\n- [ ] a\n- [ ] c\n\n---\n\n- [x] b\n\n#Working";
+    expect(roundTrip(text)).toBe(text);
+  });
+});

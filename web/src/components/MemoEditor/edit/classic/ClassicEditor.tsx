@@ -12,6 +12,7 @@ import { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useMemo, u
 import { collectTags, parseMemoMarkdown } from "@/lib/memo-markdown";
 import { cn } from "@/lib/utils";
 import { isCompleteTagValue } from "@/utils/tag-grammar";
+import { isTaskTick, sinkDoneTasks } from "@/utils/task-order";
 import type { EditorFileOrigin } from "../extensions";
 import type { EditorController } from "../types/editorController";
 import { ClassicTagSuggest } from "./ClassicTagSuggest";
@@ -123,8 +124,21 @@ const ClassicEditor = forwardRef(function ClassicEditor(props: ClassicEditorProp
     onUpdate: ({ editor: instance }) => {
       const markdown = htmlToMarkdown(instance.getHTML());
       if (markdown === markdownRef.current) return;
+      const previous = markdownRef.current;
       markdownRef.current = markdown;
       callbacks.current.onContentChange(markdown);
+      // Fork: a ticked task moves below the checklist's divider (utils/task-order). Applied after
+      // this update finishes, as a fresh document.
+      if (isTaskTick(previous, markdown)) {
+        const sorted = sinkDoneTasks(markdown, previous);
+        if (sorted !== markdown)
+          queueMicrotask(() => {
+            if (instance.isDestroyed || markdownRef.current !== markdown) return;
+            markdownRef.current = sorted;
+            instance.commands.setContent(markdownToHtml(sorted), { emitUpdate: false });
+            callbacks.current.onContentChange(sorted);
+          });
+      }
     },
     onTransaction: ({ transaction }) => {
       if (!transaction.docChanged) return;

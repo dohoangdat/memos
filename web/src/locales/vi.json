@@ -1238,6 +1238,9 @@
     },
     "reminders": {
       "label": "Nhắc lịch"
+    },
+    "upstream": {
+      "label": "Cập nhật upstream"
     }
   },
   "tooltip": {
@@ -1716,5 +1719,25 @@
     "needs-install": "Trên iPhone/iPad: bấm Chia sẻ → Thêm vào màn hình chính, rồi mở Memos từ màn hình chính để bật thông báo.",
     "upcoming": "Sắp tới",
     "none": "Chưa có nhắc lịch nào."
+  },
+  "upstream": {
+    "description": "So sánh mã của server này với dự án memos chính thức, để biết khi nào cần cập nhật, nhất là các bản vá bảo mật.",
+    "base": "Server đang dựa trên bản",
+    "latest": "Bản chính thức mới nhất",
+    "check-now": "Kiểm tra ngay",
+    "compare": "Xem toàn bộ thay đổi",
+    "error": "Không kiểm tra được GitHub: {{error}}",
+    "checked": "Kiểm tra lúc {{time}}",
+    "checking": "Đang kiểm tra…",
+    "advisories": "Cảnh báo bảo mật",
+    "advisories-description": "Các cảnh báo memos công bố kể từ bản mà server đang dựa trên.",
+    "no-advisories": "Không có cảnh báo nào kể từ bản gốc.",
+    "patched": "đã vá ở",
+    "releases": "Các bản mới hơn",
+    "releases-description": "Liệt kê các dòng ghi chú phát hành liên quan đến bảo mật.",
+    "up-to-date": "Chưa có bản mới hơn.",
+    "security-fixes": "{{n}} thay đổi bảo mật",
+    "bar-advisories": "memos đã công bố {{n}} cảnh báo bảo mật mà server có thể chưa vá. Xem bản cập nhật.",
+    "bar-release": "memos {{version}} đã ra ({{n}} thay đổi liên quan bảo mật). Xem bản cập nhật."
   }
 }

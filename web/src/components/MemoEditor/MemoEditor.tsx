@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import type { Location } from "@/types/proto/api/memo_service_pb";
 import { lazyWithReload } from "@/utils/lazy";
 import { convertVisibilityFromString } from "@/utils/memo";
+import { sinkDoneTasks } from "@/utils/task-order";
 import { canManageMemo } from "@/utils/user";
 import { draftKeyFor, type MemoEditIdentity, migrateLegacyDraft } from "./edit/draftKey";
 import { canChooseSpaceFor, initialEditorState } from "./edit/initialState";
@@ -138,7 +139,9 @@ const MemoEditorView = ({ name, compact, parentPage, className, contentClassName
   const { mutate: updateMemo } = useUpdateMemo(name);
   if (!memo) return null;
 
-  const handleTaskToggle = (content: string) => updateMemo({ update: { name, content }, updateMask: ["content", "update_time"] });
+  // Fork: a ticked task moves below the checklist's divider (utils/task-order).
+  const handleTaskToggle = (content: string) =>
+    updateMemo({ update: { name, content: sinkDoneTasks(content, memo.content) }, updateMask: ["content", "update_time"] });
 
   return (
     <MemoContentView

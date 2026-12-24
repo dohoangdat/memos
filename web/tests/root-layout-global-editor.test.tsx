@@ -7,6 +7,7 @@ vi.mock("@/hooks/useMemoSuggestions", () => ({ useMemoSuggestions: () => [] }));
 vi.mock("@/components/PullToRefresh", () => ({ PullToRefresh: () => null }));
 vi.mock("@/components/Passkey/PasskeyPromptHost", () => ({ PasskeyPromptHost: () => null }));
 vi.mock("@/components/OfflineBar", () => ({ default: () => null }));
+vi.mock("@/components/Upstream/UpstreamBar", () => ({ default: () => null }));
 vi.mock("@/hooks/useLLM", () => ({ useLLMFeatures: () => ({ data: undefined }) }));
 
 const authState = vi.hoisted(() => ({ currentUser: { name: "users/test" } as { name: string } | undefined }));

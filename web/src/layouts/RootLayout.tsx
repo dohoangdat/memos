@@ -13,6 +13,7 @@ import NewMemoFab from "@/components/NewMemoFab";
 import OfflineBar from "@/components/OfflineBar";
 import { PasskeyPromptHost } from "@/components/Passkey/PasskeyPromptHost";
 import { PullToRefresh } from "@/components/PullToRefresh";
+import UpstreamBar from "@/components/Upstream/UpstreamBar";
 import { AppSidebarProvider } from "@/contexts/AppSidebarContext";
 import { GlobalMemoEditorProvider } from "@/contexts/GlobalMemoEditorContext";
 import { useInstance } from "@/contexts/InstanceContext";
@@ -120,6 +121,8 @@ const RootLayoutContent = () => {
         {/* Offline, or with memos waiting to sync (lib/offline). */}
         <div className="w-full">
           <OfflineBar />
+          {/* The admin is told when usememos/memos is ahead of the fork (server/upstream). */}
+          <UpstreamBar />
         </div>
         <Outlet />
       </main>
